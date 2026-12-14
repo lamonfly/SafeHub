@@ -1,9 +1,8 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
 import { openAlerts } from "@/lib/alerts/store";
 import { Icon } from "./ui/icons";
-import { UpdateBadge } from "./update-badge";
 
 // Icon button on phones (48 px target), icon + text from sm up.
 const actionClass =
@@ -23,10 +22,6 @@ export function AppHeader({ userName }: { userName: string }) {
           <Link href="/" className="flex min-h-12 min-w-0 items-center text-[22px] leading-7 text-on-surface">
             <span className="truncate">SafeHub</span>
           </Link>
-          {/* Never hold the page for GitHub: render the badge when it is ready. */}
-          <Suspense fallback={null}>
-            <UpdateBadge />
-          </Suspense>
         </div>
         <form action={signOut} className="flex shrink-0 items-center">
           <span className="hidden px-2 text-sm text-on-surface-variant md:inline">{userName}</span>

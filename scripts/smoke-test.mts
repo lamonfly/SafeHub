@@ -18,7 +18,6 @@ const base = `http://127.0.0.1:${port}`;
 const env = {
   DATABASE_PATH: join(mkdtempSync(join(tmpdir(), "safehub-smoke-")), "safehub.db"),
   BETTER_AUTH_SECRET: "smoke-test-secret-smoke-test-secret-01",
-  DISABLE_UPDATE_CHECK: "true",
   // Never the machine's real Docker (CI runners have one).
   DOCKER_SOCKET: "/nonexistent/docker.sock",
   // An unreachable Synology: its seeded volume alert must stay open (alerts

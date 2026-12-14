@@ -54,7 +54,7 @@ export const settingGroups: SettingGroup[] = [
   { id: "prowlarr", title: "Prowlarr", discoverable: "prowlarr", fields: urlAndKey("PROWLARR", 9696, "Settings > General") },
   { id: "bazarr", title: "Bazarr", discoverable: "bazarr", fields: urlAndKey("BAZARR", 6767, "Settings > General") },
   { id: "seerr", title: "Seerr", discoverable: "seerr", fields: urlAndKey("SEERR", 5055, "Settings > General") },
-  { id: "jellyfin", title: "Jellyfin", fields: urlAndKey("JELLYFIN", 8096, "Dashboard > API Keys") },
+  { id: "jellyfin", title: "Jellyfin", fields: urlAndKey("JELLYFIN", 8096, "Dashboard > Advanced > API Keys") },
   { id: "immich", title: "Immich", fields: urlAndKey("IMMICH", 2283, "Account Settings > API Keys, admin for stats") },
   {
     id: "qbittorrent",
@@ -85,12 +85,6 @@ export const settingGroups: SettingGroup[] = [
       { key: "NTFY_TOKEN", label: "Access token (optional)", type: "secret" },
       { key: "NTFY_CRITICAL_ONLY", label: "Only critical alerts", type: "flag" },
     ],
-  },
-  {
-    id: "updates",
-    title: "Updates",
-    help: "SafeHub checks GitHub once a week and shows a badge when a newer version exists. Apart from notifications you set up, this is its only outgoing request of its own.",
-    fields: [{ key: "DISABLE_UPDATE_CHECK", label: "Don't check for updates", type: "flag" }],
   },
 ];
 

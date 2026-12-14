@@ -10,14 +10,13 @@ Self-hosted dashboard for a home lab. One page to see and control your servers a
 - **Services:** status, version and key numbers for Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Seerr (Jellyseerr/Overseerr) and Immich. Health warnings show on each tile. Sonarr, Radarr, Prowlarr, Bazarr and Seerr can set themselves up from their config folders. Buttons on the tiles: search missing and refresh (Sonarr, Radarr), test indexers (Prowlarr), scan libraries (Jellyfin). The Seerr tile lists pending requests with Approve and Decline.
 - **Docker:** with the Docker socket mounted, the containers of the machine SafeHub runs on show under their Proxmox guest (or in their own card), with start, stop and restart.
 - **History:** CPU, memory and disk usage of the NAS, Proxmox nodes and guests, and CPU and memory of each Docker container, recorded every minute. 24-hour trend lines on the dashboard; tap a name for charts over 24 hours, 7, 30 or 90 days.
-- **Alerts:** checked every minute, kept for 90 days. CPU or memory above 90 % for 5 minutes, volumes above 85 % (critical at 95 %), disks or RAID volumes not healthy (degraded, crashed), services or machines not answering, with the cause when known (login rejected, certificate changed, unexpected response, VPN not running), backups overdue or failed, qBittorrent listening on another port than the one Gluetun forwards, Docker containers that crash, keep restarting (also crash loops where the container looks running) or report unhealthy (only containers SafeHub has seen running; stopping one on purpose is not an alert). Open problems show at the top of the dashboard; the bell counts current problems (it drops as soon as one is fixed), and the Alerts page lists when each problem started, how long it lasted and its peak.
+- **Alerts:** checked every minute, kept for 90 days. CPU or memory above 90 % for 5 minutes (for the VM SafeHub itself runs in, memory as that VM sees it: page cache the VM can free does not count), volumes above 85 % (critical at 95 %), disks or RAID volumes not healthy (degraded, crashed), services or machines not answering, with the cause when known (login rejected, certificate changed, unexpected response, VPN not running), backups overdue or failed, qBittorrent listening on another port than the one Gluetun forwards, Docker containers that crash, keep restarting (also crash loops where the container looks running) or report unhealthy (only containers SafeHub has seen running; stopping one on purpose is not an alert). Open problems show at the top of the dashboard; the bell counts current problems (it drops as soon as one is fixed), and the Alerts page lists when each problem started, how long it lasted and its peak.
 - **Phone notifications:** alerts as push notifications through [ntfy](https://ntfy.sh) (public server or your own, see [Own ntfy server](#own-ntfy-server-optional)) when a problem starts, becomes critical or is resolved. Optional, critical-only if you like, with a test button. On the Alerts page you can mute one alert (1, 8 or 24 hours, or until resolved) or pause all notifications during planned maintenance (1, 4 or 24 hours); alerts are still recorded.
 - **Settings page:** add and change services in the browser; no file editing or restart. Proxmox can be connected with an admin login: SafeHub creates its own limited user and token.
 - **Check setup:** Settings → Check setup asks every configured system directly and lists what SafeHub sees (versions, token rights, guest addresses, where each service was placed, backups), with a copyable report that never contains keys.
-- **Update notice:** a badge in the header when GitHub has a newer version.
 - **Material Design 3, built for phones:** large touch targets, light and dark mode, installable as an app (Add to Home screen).
 - **Fails soft:** an unconfigured or unreachable service shows its own error; the rest of the dashboard keeps working.
-- **Single admin login**, SQLite storage, no telemetry. Its only outgoing requests of its own are the weekly update check to GitHub (can be turned off) and notifications to the ntfy server you choose.
+- **Single admin login**, SQLite storage, no telemetry. Its only outgoing requests of its own are notifications to the ntfy server you choose.
 
 Built with Next.js, better-auth, Drizzle (SQLite) and Tailwind CSS.
 
@@ -89,7 +88,7 @@ Addresses must start with `http://` or `https://` and must not contain a user na
 | Proxmox backup age limit (optional) | | `PROXMOX_BACKUP_MAX_AGE_DAYS` (default 7) | Backups are read with the same token (PVEAuditor). Guests never backed up are not warned about. |
 | Synology user + password | DSM: Control Panel → User. Dedicated user, in `administrators`, 2FA off, all apps denied | `SYNOLOGY_URL`, `SYNOLOGY_USERNAME`, `SYNOLOGY_PASSWORD` | DSM 6 and 7 |
 | Sonarr / Radarr / Prowlarr / Bazarr API keys | Automatic (see above), or each app: Settings → General → API Key | `<APP>_URL`, `<APP>_API_KEY` | |
-| Jellyfin API key | Jellyfin: Dashboard → API Keys → + | `JELLYFIN_URL`, `JELLYFIN_API_KEY` | |
+| Jellyfin API key | Jellyfin: Dashboard → Advanced → API Keys → + | `JELLYFIN_URL`, `JELLYFIN_API_KEY` | |
 | Seerr API key | Automatic (see above), or Seerr: Settings → General → API Key | `SEERR_URL`, `SEERR_API_KEY` | |
 | Immich API key | Immich (as admin): Account Settings → API Keys | `IMMICH_URL`, `IMMICH_API_KEY` | |
 | qBittorrent login | qBittorrent: Options → Web UI | `QBITTORRENT_URL`, `QBITTORRENT_USERNAME`, `QBITTORRENT_PASSWORD` | Behind Gluetun the Web UI is reached through Gluetun's container name (`http://gluetun:8080`). Login optional if "Bypass authentication for clients in whitelisted IP subnets" covers SafeHub. A rejected password stops login attempts until you change the credentials (or restart SafeHub), so qBittorrent never bans SafeHub's IP. With Gluetun configured too, the tile warns when qBittorrent listens on another port than the VPN forwards, and "Use VPN port" sets it. |
@@ -117,7 +116,7 @@ The container starts as root only to make `./data` writable, then runs SafeHub a
 
 **Paths:** keep every path in settings relative (`DATABASE_PATH=./data/safehub.db`, `PROXMOX_CA_CERT_PATH=./certs/pve-root-ca.pem` if you use one). The app runs in `/app` inside the container, where `./data` and `./certs` are mounted from the project folder, so the same values work in Docker and in development.
 
-**Update:** `docker compose pull && docker compose up -d`. Database migrations run automatically on start. The header shows a badge when a newer version exists.
+**Update:** `docker compose pull && docker compose up -d`. Database migrations run automatically on start.
 
 **Build from source instead** (e.g. to test changes): replace the `image:` line in `compose.yaml` with
 ```yaml

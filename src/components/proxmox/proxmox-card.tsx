@@ -10,6 +10,7 @@ import { getDashboardLayout } from "@/lib/dashboard";
 import type { DockerContainer } from "@/lib/integrations/docker";
 import { guestKey } from "@/lib/integrations/placement";
 import type { GuestWithAddresses } from "@/lib/integrations/proxmox";
+import { guestMemory, readKernelMemory, type GuestMemory } from "@/lib/integrations/proxmox/own-memory";
 import type { ProxmoxNode } from "@/lib/integrations/proxmox/schemas";
 import type { ServiceInfo } from "@/lib/integrations/services";
 import { HistoryLink } from "@/components/history/history-link";
@@ -60,11 +61,13 @@ function NodeTile({ node, guestCount }: { node: ProxmoxNode; guestCount: number 
 // on the right on wide screens and below on phones.
 function GuestRow({
   guest,
+  memory,
   services,
   containers,
   containerHostAddress,
 }: {
   guest: GuestWithAddresses;
+  memory: GuestMemory;
   services: ServiceInfo[];
   containers: DockerContainer[];
   containerHostAddress?: string;
@@ -73,7 +76,7 @@ function GuestRow({
   const details = running
     ? [
         `CPU ${formatPercent(guest.cpu)}`,
-        guest.maxmem > 0 ? `RAM ${formatBytes(guest.mem)} / ${formatBytes(guest.maxmem)}` : undefined,
+        memory.totalBytes > 0 ? `RAM ${formatBytes(memory.usedBytes)} / ${formatBytes(memory.totalBytes)}` : undefined,
         `up ${formatUptime(guest.uptime)}`,
       ]
     : [guest.status];
@@ -137,6 +140,8 @@ export async function ProxmoxCard() {
   // Unconfigured: show nothing (the dashboard normally skips the card).
   if (result.status === "not-configured") return null;
 
+  // SafeHub's own VM: memory as its kernel sees it, without page cache.
+  const kernel = dockerGuest ? readKernelMemory() : undefined;
   const containersOf = (guest: GuestWithAddresses) =>
     docker?.status === "ok" && dockerGuest === guestKey(guest) ? docker.data.containers : [];
   // Placement may come from an earlier answer (Proxmox was slow): services
@@ -169,6 +174,7 @@ export async function ProxmoxCard() {
                     <GuestRow
                       key={guestKey(guest)}
                       guest={guest}
+                      memory={guestMemory(guest, dockerGuest, kernel)}
                       services={servicesByGuest.get(guestKey(guest)) ?? []}
                       containers={containersOf(guest)}
                       // SafeHub runs on the Docker host, so without a known

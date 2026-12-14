@@ -1,7 +1,9 @@
 import "server-only";
 import { describeFailure, type Failure } from "@/lib/alerts/failure";
 import { getContainerStats, getDockerHost, isDockerConfigured, minutesUp, type DockerContainer } from "@/lib/integrations/docker";
-import { backupMaxAgeDays, getProxmoxOverview, isProxmoxConfigured } from "@/lib/integrations/proxmox";
+import { placeDockerHost } from "@/lib/integrations/placement";
+import { backupMaxAgeDays, getProxmoxOverview, isProxmoxConfigured, type GuestWithAddresses } from "@/lib/integrations/proxmox";
+import { guestMemory, readKernelMemory } from "@/lib/integrations/proxmox/own-memory";
 import { getPortForwardMismatch, type PortForwardMismatch } from "@/lib/integrations/qbittorrent";
 import type { IntegrationResult } from "@/lib/integrations/result";
 import { getServiceStatuses, hasConfiguredServices } from "@/lib/integrations/services";
@@ -159,6 +161,14 @@ async function runPart(name: string, part: () => Promise<void>, onError: (failur
 
 const restartHistory: RestartHistory = new Map();
 
+// The guest SafeHub's Docker host runs in, when Docker is set up: its memory
+// comes from SafeHub's own kernel (see proxmox/own-memory.ts).
+async function dockerGuestOf(guests: GuestWithAddresses[]): Promise<string | undefined> {
+  if (!isDockerConfigured()) return undefined;
+  const docker = await getDockerHost();
+  return docker.status === "ok" ? placeDockerHost(guests, docker.data) : undefined;
+}
+
 export async function collect(): Promise<Snapshot> {
   const snapshot: Snapshot = { readings: [], disks: [], volumes: [], reachable: new Set(), configured: new Set(), failed: new Set() };
   const add = (reading: Reading) => snapshot.readings.push(reading);
@@ -233,11 +243,14 @@ export async function collect(): Promise<Snapshot> {
           );
           snapshot.backupJobs = result.data.backups.jobs.map((job) => ({ key: `backup-job:${job.node}`, ...job }));
         }
+        const dockerGuest = await dockerGuestOf(result.data.guests);
+        const kernel = dockerGuest ? readKernelMemory() : undefined;
         for (const guest of result.data.guests) {
           if (guest.status !== "running") continue;
           const label = `${guest.name ?? guest.vmid} (${guest.type === "qemu" ? "VM" : "LXC"} ${guest.vmid})`;
+          const memory = guestMemory(guest, dockerGuest, kernel);
           add({ series: series.guestCpu(guest.node, guest.vmid), value: guest.cpu * 100, kind: "cpu", label, source: "proxmox" });
-          add({ series: series.guestRam(guest.node, guest.vmid), value: percent(guest.mem, guest.maxmem), kind: "ram", label, source: "proxmox" });
+          add({ series: series.guestRam(guest.node, guest.vmid), value: percent(memory.usedBytes, memory.totalBytes), kind: "ram", label, source: "proxmox" });
         }
       },
       failedUp("proxmox", series.proxmoxUp, "Proxmox"),

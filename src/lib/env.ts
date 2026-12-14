@@ -90,9 +90,6 @@ const envSchema = z.object({
   NTFY_TOPIC: optionalSecret,
   NTFY_TOKEN: optionalSecret,
   NTFY_CRITICAL_ONLY: optionalFlag,
-
-  // Turns off the update check against GitHub.
-  DISABLE_UPDATE_CHECK: optionalFlag,
 });
 
 type ParsedEnv = z.infer<typeof envSchema>;
